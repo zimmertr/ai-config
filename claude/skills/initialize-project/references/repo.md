@@ -65,15 +65,28 @@
    The chart's `icon:` is the raw.githubusercontent.com URL of that file in
    the chart repo, at `docs/images/icon.svg`.
 10. The social preview: `docs/social-preview.png`, 1280x640, with the HTML
-    or SVG it is drawn from committed beside it, so anyone can draw it
-    again. It shows the icon tile large on the left, the repo's name over
-    its description, and the project's accent colours, on the project's
-    dark background. A chart repo's preview uses its heptagon icon and its
-    app's colours. The subtitle is the repo's GitHub description word
-    for word, as set in its yggdrasil file (see Settings). Render it in
-    Docker, never on the workstation, with headless Chrome and the fonts
-    and the icon mounted read-only:
-    `docker run --rm -u 0 -v <dir>:/work zenika/alpine-chrome --no-sandbox --hide-scrollbars --allow-file-access-from-files --window-size=1280,640 --screenshot=/work/social-preview.png file:///work/social-preview.html`.
+    it is drawn from committed beside it as `docs/social-preview.html`, so
+    anyone can draw it again. Every repo's preview has the same layout.
+    Start from [`templates/social-preview.html`](../templates/social-preview.html)
+    and change only what its comment names:
+    - The icon is 320 px square with an 80 px corner radius and a soft
+      shadow, 96 px from the left and centred top to bottom. The page
+      loads the repo's one icon file, never a copy.
+    - The repo's name is in Barlow Semi Condensed 700 at 92 px. A name too
+      long for one line comes down 2 px at a time until it fits the 716 px
+      beside the icon.
+    - The description sits under it in Barlow 400: 34 px up to 60
+      characters, 31 px up to 100 and 28 px beyond. It is the repo's
+      GitHub description word for word, as set in its yggdrasil file (see
+      Settings).
+    - The ground is the project's main colour mixed 16% into `#0d1117`. A
+      chart repo's preview uses its heptagon icon and its app's colour.
+
+    Render it in Docker, never on the workstation, from the repo's root:
+    `docker run --rm -u 0 -v "$PWD":/work zenika/alpine-chrome --no-sandbox --disable-gpu --hide-scrollbars --virtual-time-budget=5000 --window-size=1280,640 --screenshot=/work/docs/social-preview.png file:///work/docs/social-preview.html`.
+    The template loads the two fonts from Google Fonts, so the render needs
+    the network. A project that ships Barlow itself points the page at its
+    own font files instead.
     A PR that changes the icon or the description draws it again in the
     same PR. GitHub has no API, and the Terraform provider no setting, that
     uploads it, so the maintainer uploads it by hand under Settings, Social

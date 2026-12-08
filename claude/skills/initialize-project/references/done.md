@@ -27,8 +27,8 @@ repo's file in yggdrasil, not the setting.
    mark wherever the project has them. A chart repo's icon is its app's
    icon centred in the heptagon, never a drawing of its own, and its
    chart's `icon:` points at that file.
-3. `docs/social-preview.png` is 1280x640, its source is committed beside
-   it, its subtitle matches `gh repo view O/R --json description` word for
+3. `docs/social-preview.png` is 1280x640 in the template's layout, its
+   source is committed beside it, its subtitle matches `gh repo view O/R --json description` word for
    word, and it is uploaded:
    `gh api graphql -f query='{repository(owner:"O",name:"R"){usesCustomOpenGraphImage openGraphImageUrl}}'`
    returns `usesCustomOpenGraphImage: true`. No API or Terraform setting
