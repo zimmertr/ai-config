@@ -1,5 +1,7 @@
 # ai-config
 
+<img src="docs/images/icon.svg" alt="" width="96">
+
 My Claude Code setup: the global `CLAUDE.md` every session loads, my `settings.json`, my status line, and the skills I use across projects.
 
 ## What's here
