@@ -97,6 +97,15 @@
     uploads it, so the maintainer uploads it by hand under Settings, Social
     preview, once the repo exists and again after every change.
 
+    The description is read by strangers, on a card anyone can share, so
+    write it for a reader who doesn't know the maintainer: never "my" or
+    "I". A personal repo names its owner instead ("TJ's dotfiles for zsh,
+    Vim and Git"), and no description ends in a full stop.
+
+    A private repo skips this item. GitHub shows no Social preview setting
+    for one, so there is nowhere to upload the image. Draw it when the repo
+    goes public.
+
 ## Settings
 
 The repo is created by one yggdrasil PR that adds `repos/<owner>/<name>.yml`

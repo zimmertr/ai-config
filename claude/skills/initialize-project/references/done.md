@@ -34,7 +34,9 @@ repo's file in yggdrasil, not the setting.
    `gh api graphql -f query='{repository(owner:"O",name:"R"){usesCustomOpenGraphImage openGraphImageUrl}}'`
    returns `usesCustomOpenGraphImage: true`. No API or Terraform setting
    uploads it, so until the maintainer does under Settings, Social preview,
-   this line is blocked on the maintainer.
+   this line is blocked on the maintainer. The description has no "my" or
+   "I" and no full stop at its end. For a private repo this line is n/a:
+   GitHub gives one no Social preview setting.
 4. Merge settings: `gh api repos/O/R` shows squash only, `PR_TITLE` and
    `PR_BODY`, auto-merge, branch deletion and "Update branch" on, and the
    wiki off.
