@@ -23,8 +23,10 @@ repo's file in yggdrasil, not the setting.
    `.github/ISSUE_TEMPLATE/`, so the owner's shared ones apply.
 2. The icon from [repo.md](repo.md) is the maintainer's pick from the ten
    options, reads at 16 px with no parts touching, and is one SVG. The
-   README's top points at that file, and so do the favicon, the header mark
-   and the chart's `icon:` wherever the project has them.
+   README's top points at that file, and so do the favicon and the header
+   mark wherever the project has them. A chart repo's icon is its app's
+   icon centred in the heptagon, never a drawing of its own, and its
+   chart's `icon:` points at that file.
 3. `docs/social-preview.png` is 1280x640, its source is committed beside
    it, its subtitle matches `gh repo view O/R --json description` word for
    word, and it is uploaded:

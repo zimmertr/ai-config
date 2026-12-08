@@ -41,14 +41,35 @@
    and no two of its parts touch or overlap. That one file is the single
    source: the README shows it at the top
    (`<img src="..." alt="" width="96">`), a UI serves
-   it as its favicon and header mark, and a Helm chart's `icon:` is its
-   raw.githubusercontent.com URL. It lives where the app serves it, or in
-   `docs/images/` when nothing does.
+   it as its favicon and header mark. It lives where the app serves it, or
+   in `docs/images/` when nothing does.
+
+   A chart repo (`<app>-helm`) gets no drawing of its own. Its icon is the
+   app's icon inside the Kubernetes heptagon, so a chart always reads as
+   its app, packaged. In the same `viewBox="0 0 32 32"`:
+   - The tile (`rx="8"`) is a darker shade of the app's main colour.
+   - The heptagon is regular, with one point up and its bounding box
+     centred on the tile:
+     `M16 4.98L25.07 9.35 27.31 19.16 21.03 27.03H10.97L4.69 19.16 6.93 9.35z`.
+     It has a white stroke (`stroke-width="2.2"`, round joins) and is
+     filled with the app's main colour.
+   - The app's glyph goes inside without its tile, scaled to fit a 14 by 14
+     box (0.58 of its drawn size for a glyph that fills its tile), with its
+     bounding box centred on `16, 16.3`. Centre it both ways: a glyph that
+     sits low in its own tile must not sit low in the heptagon.
+   - An app whose icon is a picture gives the chart its subject alone, cut
+     out of the picture and never redrawn: Bluebird's chart shows the bird,
+     not the sky, sun and peaks around it. The heptagon is then filled with
+     the colour the subject sat on.
+
+   The chart's `icon:` is the raw.githubusercontent.com URL of that file in
+   the chart repo, at `docs/images/icon.svg`.
 10. The social preview: `docs/social-preview.png`, 1280x640, with the HTML
     or SVG it is drawn from committed beside it, so anyone can draw it
     again. It shows the icon tile large on the left, the repo's name over
     its description, and the project's accent colours, on the project's
-    dark background. The subtitle is the repo's GitHub description word
+    dark background. A chart repo's preview uses its heptagon icon and its
+    app's colours. The subtitle is the repo's GitHub description word
     for word, as set in its yggdrasil file (see Settings). Render it in
     Docker, never on the workstation, with headless Chrome and the fonts
     and the icon mounted read-only:
