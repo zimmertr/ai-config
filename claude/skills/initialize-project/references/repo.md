@@ -44,6 +44,11 @@
    it as its favicon and header mark. It lives where the app serves it, or
    in `docs/images/` when nothing does.
 
+   Any lettering in an icon is set in Barlow Semi Condensed 700, the font
+   every social preview sets the repo's name in (item 10), so an icon and
+   its preview always share one typeface. Convert the letters to outlines:
+   an SVG shown as an image can't load a font.
+
    A chart repo (`<app>-helm`) gets no drawing of its own. Its icon is the
    app's icon inside the Kubernetes heptagon, so a chart always reads as
    its app, packaged. In the same `viewBox="0 0 32 32"`:

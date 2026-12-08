@@ -22,7 +22,8 @@ repo's file in yggdrasil, not the setting.
    `CLAUDE.md`. There is no `SECURITY.md`, `CONTRIBUTING.md` or
    `.github/ISSUE_TEMPLATE/`, so the owner's shared ones apply.
 2. The icon from [repo.md](repo.md) is the maintainer's pick from the ten
-   options, reads at 16 px with no parts touching, and is one SVG. The
+   options, reads at 16 px with no parts touching, and is one SVG, with
+   any lettering in Barlow Semi Condensed 700 as outlines. The
    README's top points at that file, and so do the favicon and the header
    mark wherever the project has them. A chart repo's icon is its app's
    icon centred in the heptagon, never a drawing of its own, and its
