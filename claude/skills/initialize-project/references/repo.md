@@ -41,18 +41,57 @@
    and no two of its parts touch or overlap. That one file is the single
    source: the README shows it at the top
    (`<img src="..." alt="" width="96">`), a UI serves
-   it as its favicon and header mark, and a Helm chart's `icon:` is its
-   raw.githubusercontent.com URL. It lives where the app serves it, or in
-   `docs/images/` when nothing does.
+   it as its favicon and header mark. It lives where the app serves it, or
+   in `docs/images/` when nothing does.
+
+   Any lettering in an icon is set in Barlow Semi Condensed 700, the font
+   every social preview sets the repo's name in (item 10), so an icon and
+   its preview always share one typeface. Convert the letters to outlines:
+   an SVG shown as an image can't load a font.
+
+   A chart repo (`<app>-helm`) gets no drawing of its own. Its icon is the
+   app's icon inside the Kubernetes heptagon, so a chart always reads as
+   its app, packaged. In the same `viewBox="0 0 32 32"`:
+   - The tile (`rx="8"`) is a darker shade of the app's main colour.
+   - The heptagon is regular, with one point up and its bounding box
+     centred on the tile:
+     `M16 4.98L25.07 9.35 27.31 19.16 21.03 27.03H10.97L4.69 19.16 6.93 9.35z`.
+     It has a white stroke (`stroke-width="2.2"`, round joins) and is
+     filled with the app's main colour.
+   - The app's glyph goes inside without its tile, scaled to fit a 14 by 14
+     box (0.58 of its drawn size for a glyph that fills its tile), with its
+     bounding box centred on `16, 16.3`. Centre it both ways: a glyph that
+     sits low in its own tile must not sit low in the heptagon.
+   - An app whose icon is a picture gives the chart its subject alone, cut
+     out of the picture and never redrawn: Bluebird's chart shows the bird,
+     not the sky, sun and peaks around it. The heptagon is then filled with
+     the colour the subject sat on.
+
+   The chart's `icon:` is the raw.githubusercontent.com URL of that file in
+   the chart repo, at `docs/images/icon.svg`.
 10. The social preview: `docs/social-preview.png`, 1280x640, with the HTML
-    or SVG it is drawn from committed beside it, so anyone can draw it
-    again. It shows the icon tile large on the left, the repo's name over
-    its description, and the project's accent colours, on the project's
-    dark background. The subtitle is the repo's GitHub description word
-    for word, as set in its yggdrasil file (see Settings). Render it in
-    Docker, never on the workstation, with headless Chrome and the fonts
-    and the icon mounted read-only:
-    `docker run --rm -u 0 -v <dir>:/work zenika/alpine-chrome --no-sandbox --hide-scrollbars --allow-file-access-from-files --window-size=1280,640 --screenshot=/work/social-preview.png file:///work/social-preview.html`.
+    it is drawn from committed beside it as `docs/social-preview.html`, so
+    anyone can draw it again. Every repo's preview has the same layout.
+    Start from [`templates/social-preview.html`](../templates/social-preview.html)
+    and change only what its comment names:
+    - The icon is 320 px square with an 80 px corner radius and a soft
+      shadow, 96 px from the left and centred top to bottom. The page
+      loads the repo's one icon file, never a copy.
+    - The repo's name is in Barlow Semi Condensed 700 at 92 px. A name too
+      long for one line comes down 2 px at a time until it fits the 716 px
+      beside the icon.
+    - The description sits under it in Barlow 400: 34 px up to 60
+      characters, 31 px up to 100 and 28 px beyond. It is the repo's
+      GitHub description word for word, as set in its yggdrasil file (see
+      Settings).
+    - The ground is the project's main colour mixed 16% into `#0d1117`. A
+      chart repo's preview uses its heptagon icon and its app's colour.
+
+    Render it in Docker, never on the workstation, from the repo's root:
+    `docker run --rm -u 0 -v "$PWD":/work zenika/alpine-chrome --no-sandbox --disable-gpu --hide-scrollbars --virtual-time-budget=5000 --window-size=1280,640 --screenshot=/work/docs/social-preview.png file:///work/docs/social-preview.html`.
+    The template loads the two fonts from Google Fonts, so the render needs
+    the network. A project that ships Barlow itself points the page at its
+    own font files instead.
     A PR that changes the icon or the description draws it again in the
     same PR. GitHub has no API, and the Terraform provider no setting, that
     uploads it, so the maintainer uploads it by hand under Settings, Social
