@@ -135,13 +135,17 @@ def test_five_rows_when_the_height_is_unknown():
 
 @pytest.mark.parametrize("lines,labels", [
     (40, ["Ctx", "5h", "7d", "Fable", "CPU"]), (30, ["Ctx", "5h", "7d", "Fable", "CPU"]),
-    (29, ["Ctx", "5h", "7d", "CPU"]), (24, ["Ctx", "5h", "CPU"]), (19, ["Ctx", "CPU"]), (3, ["Ctx", "CPU"]),
+    (29, ["Ctx", "5h", "7d", "Fable"]), (24, ["Ctx", "5h", "7d"]), (19, ["Ctx", "5h"]), (14, ["Ctx"]), (3, ["Ctx"]),
 ])
-def test_short_terminal_drops_limits_but_keeps_cpu_last(lines, labels):
+def test_short_terminal_drops_cpu_then_the_limits(lines, labels):
     rs = rows(state(), 160, lines)
     assert [r.split(":")[0] for r in rs] == labels
     # The numbers and names lose their last rows too.
     assert [re.split(" [│✻] ", r)[-1].split(":")[0] for r in rs] == ["Model", "Name", "Dir", "Git", "K8s"][:len(rs)]
+    # Turn and Cost are the numbers' last row, so they go with CPU; Compact and Window stay.
+    assert "Compact:" in rs[0] and "Window:" in rs[0]
+    assert ("Turn:" in rs[-1] and "Cost:" in rs[-1]) == (labels[-1] == "CPU")
+    assert not any("Turn:" in r or "Cost:" in r for r in rs[:-1])
 
 
 def test_bars_stack_with_cpu_last_and_the_numbers_stay():
@@ -157,7 +161,7 @@ def test_bars_stack_with_cpu_last_and_the_numbers_stay():
 
 @pytest.mark.parametrize("name", STATES)
 @pytest.mark.parametrize("cols", SIZES)
-@pytest.mark.parametrize("lines", [24, 19])
+@pytest.mark.parametrize("lines", [29, 24, 19, 14])
 def test_short_terminal_keeps_the_rules(name, cols, lines):
     rs = rows(STATES[name], cols, lines)
     assert len({r.find(" │ ") for r in rs}) == 1
@@ -167,8 +171,10 @@ def test_short_terminal_keeps_the_rules(name, cols, lines):
 
 def test_trees_end_on_the_last_row_shown():
     rs = rows(state(), 200, 29)
-    assert re.search("└─+ 2d21h", rs[2]) and "├" not in rs[2] and "Turn:" in rs[3]
-    assert re.search("↻─+ 4h46m", rows(state(), 200, 24)[1])
+    assert "├" in rs[2] and re.search("└─+ 2d21h", rs[3])
+    rs = rows(state(), 200, 24)
+    assert re.search("└─+ 2d21h", rs[2]) and "├" not in rs[2]
+    assert re.search("↻─+ 4h46m", rows(state(), 200, 19)[1])
 
 
 def test_top_row_and_five_hour_number_are_bold():
