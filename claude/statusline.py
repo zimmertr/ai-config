@@ -5,8 +5,8 @@ Reads the session-context JSON on stdin and prints five rows in three sections:
 a bar for the context, each usage limit and the CPU; the numbers that go with
 them; and the names of what the session works with. Each section stacks on its
 own, top down. The layout sizes itself to the terminal, and a short terminal
-drops the limits from the bottom up (Fable, then 7d, then 5h), and each section
-its last row with them. Ctx and CPU always stay. Wired via ~/.claude/settings.json
+drops the bars from the bottom up (CPU, then Fable, then 7d, then 5h), and each
+section its last row with them. Ctx always stays. Wired via ~/.claude/settings.json
 as `python3 ~/.claude/statusline.py`.
 
   Ctx:   ▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱  191k  ▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱ │ Compact: 39%     Window:  19%       ✻ Model: Opus 5.5/High
@@ -263,7 +263,7 @@ def number_column(lines, labeled, tree, gap_before, last=False):
                     + cell(v[1], v[2], v[3], vw, bx, last))
 
 
-def build_left(st, bw, with_third=True, limits=3, second=True):
+def build_left(st, bw, with_third=True, limits=3, second=True, cpu=True):
     """The left side, as rows indexed 4, 0, 1, 2, 3 in the order they print
     (render's ORDER). The bars and the numbers are sections of their own. The
     bars stack Ctx, 5h, 7d, Fable, then CPU last. Two columns of numbers sit
@@ -272,7 +272,9 @@ def build_left(st, bw, with_third=True, limits=3, second=True):
     Each bar's number sits in its middle. with_third False leaves out the
     paces, for a narrow terminal, and second False the whole column they sit
     in, for the narrowest. LIMITS is how many of the limits a short
-    terminal has room for; the rest leave every column."""
+    terminal has room for; the rest leave every column. CPU False leaves out
+    the CPU bar, and Turn and Cost with it: the first row a short terminal
+    gives up."""
     _, _, ack, acx = val(st.ac_pct)
     lines = [row_label("Ctx") + finish_bar(bar(st.ctx_tok, st.win, sevc(st.ac_pct), bw),
                                            "%dk" % (st.ctx_tok // 1000), ack, acx)]
@@ -290,10 +292,15 @@ def build_left(st, bw, with_third=True, limits=3, second=True):
         # The 5h number is bold too, the limit that runs out first.
         lines.append(row_label(name) + finish_bar(bar(pct, 100, sevc(pct), bw), t, k, x, bold=name == "5h"))
         limit_lines.append((len(lines) - 1, r, p))
-    _, t, k, x = val(st.cpu_pct)
-    cells = core_chart(st.cores, bw) if st.cores else bar(st.cpu_pct, 100, sevc(st.cpu_pct), bw)
-    lines.append(row_label("CPU") + finish_bar(cells, t, k, x))
-    last = len(lines) - 1
+    # Turn and Cost are the last row of the numbers, so they go when CPU does.
+    turn, cost = {}, {}
+    if cpu:
+        _, t, k, x = val(st.cpu_pct)
+        cells = core_chart(st.cores, bw) if st.cores else bar(st.cpu_pct, 100, sevc(st.cpu_pct), bw)
+        lines.append(row_label("CPU") + finish_bar(cells, t, k, x))
+        last = len(lines) - 1
+        turn = {last: ("Turn", graded_cell(st.turns, 150, 300, str(st.turns)))}
+        cost = {last: ("Cost", graded_cell(int(st.cost.split(".")[0]), 50, 100, "$" + st.cost))}
 
     def trees(glyph, values):
         """Branches off GLYPH, one per limit, ending in └ on the last one."""
@@ -303,14 +310,12 @@ def build_left(st, bw, with_third=True, limits=3, second=True):
 
     # ↻ and 𝐏 stand in for the "Resets" and "Pace" labels, so they are mauve
     # like a label, and bold.
-    number_column(lines, {0: ("Compact", val(st.ac_pct)),
-                          last: ("Turn", graded_cell(st.turns, 150, 300, str(st.turns)))},
+    number_column(lines, {0: ("Compact", val(st.ac_pct)), **turn},
                   trees("↻", [(None, r, VAL, False) for _, r, _ in limit_lines]), 0)
     # The paces, where each limit lands at its reset, drop on a narrow terminal.
     paces = [val(p) if p is not None else (None, "–", DET, False) for _, _, p in limit_lines]
     if second:
-        number_column(lines, {0: ("Window", val(st.win_pct)),
-                              last: ("Cost", graded_cell(int(st.cost.split(".")[0]), 50, 100, "$" + st.cost))},
+        number_column(lines, {0: ("Window", val(st.win_pct)), **cost},
                       trees("𝐏", paces) if with_third else {}, 3, last=True)
     # The top row holds what matters most, so all of it is bold, as the Model
     # row beside it is: it stands out from the rows below.
@@ -384,22 +389,24 @@ def build_right(st):
 
 
 # On a short terminal the status line gives up rows from the bottom, so the
-# conversation keeps its room: under 30 lines the Fable row goes, under 25 the
-# 7d row, under 20 the 5h row. The CPU and Ctx rows always stay.
-SHORT = (30, 25, 20)
+# conversation keeps its room: under 30 lines the CPU row goes, under 25 the
+# Fable row, under 20 the 7d row, under 15 the 5h row. The Ctx row always stays.
+SHORT = (30, 25, 20, 15)
 # The rows in the order they print. The Compact row is 4, printed on top, for the
 # machine bar it sat beside when CPU was the top bar.
 ORDER = [4, 0, 1, 2, 3]
 
 
-def limit_rows(lines):
-    """How many of the three limit rows fit a terminal LINES tall (0: unknown)."""
-    return 3 if lines <= 0 else 3 - sum(lines < t for t in SHORT)
+def shown_rows(lines):
+    """How many of the five rows fit a terminal LINES tall (0: unknown)."""
+    return 5 if lines <= 0 else 5 - sum(lines < t for t in SHORT)
 
 
 def render(st, cols, lines=0):
-    limits = limit_rows(lines)
-    order = ORDER[:2 + limits]
+    shown = shown_rows(lines)
+    # CPU is the first row to go, then the limits from the last one up.
+    cpu, limits = shown == 5, min(3, shown - 1)
+    order = ORDER[:shown]
     br, gr, rlab, dir_row, git_row = build_right(st)
     # A right row starts with its label, padded to the longest (Model) and
     # then a space.
@@ -427,7 +434,7 @@ def render(st, cols, lines=0):
     # The third column of values goes before the right side does: when the
     # right side can't fit beside it, the layout is worked out again without it.
     for with_third in (True, False):
-        left = build_left(st, ncpu, with_third, limits)
+        left = build_left(st, ncpu, with_third, limits, cpu=cpu)
         # A left row is its label (7), the bar, then the divider with a space on
         # each side (3); a right row starts with its label (rw).
         bmin = max([0] + [len(left[i]) - ncpu - 10 for i in order])
@@ -485,14 +492,14 @@ def render(st, cols, lines=0):
     if show == "left" and per == 1:
         floor = max(10, min(ncpu, avail - 10 - bmin))
     bw = max(floor, min(avail - 10 - bmin, pmax * ncpu))
-    left = build_left(st, bw, with_third, limits)
+    left = build_left(st, bw, with_third, limits, cpu=cpu)
     # Last of all, when even the bars at their narrowest leave no room, the
     # column of Window and Cost goes too.
     if show == "left" and max(len(left[i]) for i in order) > avail:
-        left = build_left(st, ncpu, False, limits, second=False)
+        left = build_left(st, ncpu, False, limits, second=False, cpu=cpu)
         bmin = max(len(left[i]) - ncpu - 10 for i in order)
         bw = max(10, min(avail - 10 - bmin, pmax * ncpu))
-        left = build_left(st, bw, False, limits, second=False)
+        left = build_left(st, bw, False, limits, second=False, cpu=cpu)
     # The values column pads out to the divider by 3 spare columns at most; any
     # other leftover goes at the end of the line, where empty space doesn't show.
     lw = 0 if show == "left" else min(avail, bw + 10 + bmin + 3)
