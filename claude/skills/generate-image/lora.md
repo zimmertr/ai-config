@@ -41,7 +41,7 @@ To try new prompts on a snapshot, run one step from it: `PRE=<snapshot.safetenso
 
 1. **Copy the snapshots out** before anything else, and check one checksum against the pod's.
 2. **Upload the pick to a private Hugging Face repo** under TJ's account, with a short model card. The token is `huggingface.token` in `~/.claude/secrets.json`.
-3. **Add a model to llama-swap** in Kubernetes-Manifests, set up like `z-image-turbo-pixel-art`: the LoRA goes in through `--lora-model-dir` and a startup `--prompt "<lora:user/repo/file:1>"`, and an `env:` line names its full `/models/hf/` path so the downloader fetches it. The cluster's `llama-swap-hf-token` must be able to read TJ's private repos. If it can't, the downloader's log says "Repository not found".
+3. **Add a model to llama-swap** in Kubernetes-Manifests, set up like `z-image-turbo-pixel-art`: the LoRA goes in through `--lora-model-dir` and a startup `--prompt "<lora:user/repo/file:1>"`, and an `env:` line names its full `/models/hf/` path so the downloader fetches it. It also needs `--model-dir /models`: every file under `/models/hf/` is a symlink into the download cache beside it, and `sd-server` refuses to read a LoRA whose real path is outside the folders it was given, so without it the style never applies. The cluster's `llama-swap-hf-token` must be able to read TJ's private repos. If it can't, the downloader's log says "Repository not found".
 4. **Clean up:** delete the namespace (which deletes the volume), revert the PR that paused llama-swap, refresh Argo and check llama-swap is running again.
 5. **Test it through llama-swap** beside plain `z-image-turbo` on the same prompt and seeds, so you can see the LoRA is applied.
 
