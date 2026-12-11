@@ -18,4 +18,4 @@ TJ's Claude Code configuration. `claude/` mirrors `~/.claude`: `~/.claude/CLAUDE
 - **The reader**: TJ, looking at the board to decide what to do next.
 - **The gates**: the change is in a PR; any skill touched keeps valid frontmatter and stays under 500 lines; the README's setup steps still work.
 - **The constraints**: nothing here may hold a secret; a change to `claude/CLAUDE.md` or `claude/settings.json` changes every session, so it says so in the PR; work happens in a scratchpad clone.
-- **The areas**: `skills` (anything under `claude/skills/`), `global-rules` (`claude/CLAUDE.md`), `settings` (`claude/settings.json`), `ci` (reusable workflows and actions), `terraform` (repo settings as code), `helm` (shared charts), `plugins` (the plugin marketplace).
+- **The areas**: `skills` (anything under `claude/skills/`), `global-rules` (`claude/CLAUDE.md`), `settings` (`claude/settings.json`), `statusline` (`claude/statusline.py` and its tests), `ci` (this repo's workflows and `.github/renovate.json`).
