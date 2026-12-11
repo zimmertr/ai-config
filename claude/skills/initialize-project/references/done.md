@@ -98,7 +98,9 @@ repo's file in yggdrasil, not the setting.
 
 23. **Kubernetes:** the release's bump merged in Kubernetes-Manifests, and
     Argo CD shows the app Synced and Healthy on the new version
-    (`kubectl` reads are allowed; changes are not).
+    (`kubectl` reads are allowed, and so is refreshing the Argo CD app
+    right after the merge, as the global rules say; any other change is
+    not).
 24. **Helm chart:** the chart is on GHCR with its README, the release
     bumped its `appVersion`, and a Rollout promoted the new version through
     its gate.
