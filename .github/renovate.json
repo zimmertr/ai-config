@@ -10,7 +10,8 @@
         ".github/workflows/test.yml"
       ],
       "matchDepNames": [
-        "python"
+        "python",
+        "mirror.gcr.io/library/python"
       ],
       "allowedVersions": "/^3\\.9-slim$/"
     }
