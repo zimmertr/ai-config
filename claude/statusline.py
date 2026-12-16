@@ -6,14 +6,16 @@ a bar for the context, each usage limit and the CPU; the numbers that go with
 them; and the names of what the session works with. Each section stacks on its
 own, top down. The layout sizes itself to the terminal, and a short terminal
 drops the bars from the bottom up (CPU, then Fable, then 7d, then 5h), and each
-section its last row with them. Ctx always stays. Wired via ~/.claude/settings.json
-as `python3 ~/.claude/statusline.py`.
+section its last row with them. Ctx always stays. Every column's width comes
+from the terminal's alone, never from what the rows show, so a long session
+name or a big cost doesn't move the bars or the numbers. Wired via
+~/.claude/settings.json as `python3 ~/.claude/statusline.py`.
 
-  Ctx:   ▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱  191k  ▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱ │ Compact: 39%     Window:  19%       ✻ Model: Opus 5.5/High
-  5h:    ▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱   2%   ▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱ │ ↻─────── 4h46m   𝐏──────▕ 111% ▏    │ Name:  1feba53f/claude-00
-  7d:    ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▕ 92%  ▏▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱ │ ├─────── 2d21h   ├──────▕ 164% ▏    │ Dir:   ~/git/personal/bluebird
-  Fable: ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▕ 100% ▏▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰ │ └─────── 2d21h   └──────▕ 167% ▏    │ Git:   main ↓7 ✚2
-  CPU:   ▃▃▃▃▂▂▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  10%   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ Turn:    220     Cost:    $3.63     │ K8s:   admin@stable/default
+  Ctx:   ▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱  191k  ▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱ │ Compact:  39%        Window:  19%        ✻ Model: Opus 5.5/High
+  5h:    ▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱   2%   ▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱ │ ↻───────  4h46m      𝐏──────▕ 111% ▏     │ Name:  1feba53f/claude-00
+  7d:    ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▕ 92%  ▏▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱ │ ├───────  2d21h      ├──────▕ 164% ▏     │ Dir:   ~/git/personal/bluebird
+  Fable: ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▕ 100% ▏▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰ │ └───────  2d21h      └──────▕ 167% ▏     │ Git:   main ↓7 ✚2
+  CPU:   ▃▃▃▃▂▂▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  10%   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ Turn:     220        Cost:    $3.63      │ K8s:   admin@stable/default
 
 The CPU bar is a chart, a column per core. The Ctx bar spans the model's whole
 window. Compact is the share of the point where auto-compact fires, Window the
@@ -220,17 +222,20 @@ def row_label(name):
     return S(LAB, name) + S(DOT, ":") + P(sp(6 - len(name)))
 
 
-def cell(t, col, past, width, col_boxed, last=False):
-    """One value in a grid column. When either value in a column is boxed, the
-    other gets blank cells where the box's edges go, so the numbers line up.
-    The padding goes after a box, so it fits its own number."""
-    pad = "" if last else sp(width - len(t))
+def cell(t, col, past, width):
+    """One value in a grid column, WIDTH wide. A value that isn't boxed keeps
+    blank cells where a box's edges would go, so the column is the same width
+    whether or not anything in it is past its limit. The padding goes after a
+    box, so it fits its own number."""
+    pad = sp(width - len(t))
     if past:
         return boxed(t) + P(pad)
-    if col_boxed:
-        out = P("  ") + S(col, t) + P(pad)
-        return out if last else out + P("  ")
-    return S(col, t) + P(pad)
+    return P("  ") + S(col, t) + P(pad + "  ")
+
+
+# The number columns keep room for their widest likely values, so a long cost
+# or a reset time in its last day doesn't move them: 23h59m, and $9999.99.
+NUM_W = (6, 8)
 
 
 def graded_cell(num, w, c, text):
@@ -240,38 +245,34 @@ def graded_cell(num, w, c, text):
     return None, text, WARN if num >= w else OK, False
 
 
-def number_column(lines, labeled, tree, gap_before, last=False):
+def number_column(lines, labeled, tree, gap_before, width):
     """Adds a column of numbers to LINES: a labeled value at its top and bottom
     (LABELED, by line: label, value) and a tree between them (TREE, by line:
     glyph, value), each value as (styled, text, color, past_limit). The column
     starts GAP_BEFORE past the longest line it touches. Labels pad to the
-    longest, the branches reach the column the numbers start in, and when any
-    value is boxed the rest get blank cells where its edges go, so the numbers
-    line up. LAST leaves off the padding after the values."""
+    longest and the branches reach the column the numbers start in. The values
+    take WIDTH, or more for one that outgrows it."""
     entries = sorted(list(labeled.items()) + list(tree.items()))
     start = max(len(lines[i]) for i, _ in entries)
     lw = max(len(lab) for lab, _ in labeled.values())
-    vw = max(len(v[1]) for _, (_, v) in entries)
-    bx = any(v[3] for _, (_, v) in entries)
-    gap = "" if bx else " "
+    vw = max([width] + [len(v[1]) for _, (_, v) in entries])
     for i, (head, v) in entries:
         if i in labeled:
             head = S(LAB, head) + S(DOT, ":") + P(sp(lw - len(head)))
         else:
             head = head + S(DOT, "─" * lw)
-        lines[i] = (lines[i] + P(sp(start - len(lines[i]) + gap_before)) + head + P(gap)
-                    + cell(v[1], v[2], v[3], vw, bx, last))
+        lines[i] = (lines[i] + P(sp(start - len(lines[i]) + gap_before)) + head
+                    + cell(v[1], v[2], v[3], vw))
 
 
-def build_left(st, bw, with_third=True, limits=3, second=True, cpu=True):
+def build_left(st, bw, limits=3, second=True, cpu=True):
     """The left side, as rows indexed 4, 0, 1, 2, 3 in the order they print
     (render's ORDER). The bars and the numbers are sections of their own. The
     bars stack Ctx, 5h, 7d, Fable, then CPU last. Two columns of numbers sit
     beside them: Compact over each limit's reset time over Turn, and Window over each
     limit's pace over Cost, so a limit's reset and pace share its bar's row.
-    Each bar's number sits in its middle. with_third False leaves out the
-    paces, for a narrow terminal, and second False the whole column they sit
-    in, for the narrowest. LIMITS is how many of the limits a short
+    Each bar's number sits in its middle. second False leaves out the column
+    of Window and Cost, for the narrowest terminal. LIMITS is how many of the limits a short
     terminal has room for; the rest leave every column. CPU False leaves out
     the CPU bar, and Turn and Cost with it: the first row a short terminal
     gives up."""
@@ -311,12 +312,11 @@ def build_left(st, bw, with_third=True, limits=3, second=True, cpu=True):
     # ↻ and 𝐏 stand in for the "Resets" and "Pace" labels, so they are mauve
     # like a label, and bold.
     number_column(lines, {0: ("Compact", val(st.ac_pct)), **turn},
-                  trees("↻", [(None, r, VAL, False) for _, r, _ in limit_lines]), 0)
-    # The paces, where each limit lands at its reset, drop on a narrow terminal.
+                  trees("↻", [(None, r, VAL, False) for _, r, _ in limit_lines]), 0, NUM_W[0])
+    # The paces, where each limit lands at its reset.
     paces = [val(p) if p is not None else (None, "–", DET, False) for _, _, p in limit_lines]
     if second:
-        number_column(lines, {0: ("Window", val(st.win_pct)), **cost},
-                      trees("𝐏", paces) if with_third else {}, 3, last=True)
+        number_column(lines, {0: ("Window", val(st.win_pct)), **cost}, trees("𝐏", paces), 3, NUM_W[1])
     # The top row holds what matters most, so all of it is bold, as the Model
     # row beside it is: it stands out from the rows below.
     lines[0] = T([(t, BOLD + s) for t, s in lines[0].parts])
@@ -402,6 +402,52 @@ def shown_rows(lines):
     return 5 if lines <= 0 else 5 - sum(lines < t for t in SHORT)
 
 
+# The right side's room past its labels: below RIGHT_MIN it drops, and the bars
+# only grow past two characters per core once it has RIGHT_WANT.
+RIGHT_MIN, RIGHT_WANT = 20, 40
+
+
+def clip(t, n):
+    """T cut to N cells, the last one a … in the color of the text it cuts."""
+    if len(t) <= n:
+        return t
+    out, left = [], n - 1
+    for text, style in t.parts:
+        if len(text) > left:
+            return T(out + [(text[:left], style), ("…", style)])
+        out.append((text, style))
+        left -= len(text)
+    return T(out)
+
+
+def fit_right(st, br, gr, order, room, dir_row, git_row):
+    """Shortens the right rows that run past ROOM, in place. A detail goes
+    first: a long one ends in …, and one with no room past its slash drops.
+    Then the folder keeps the whole folders at its end that fit
+    (…/personal/bluebird), or the last one cut short, the branch ends in …
+    before its marks, and anything else still too long (a long K8s context)
+    ends in …."""
+    for i in order:
+        rest = room - len(br[i])
+        if len(gr[i]) > rest:
+            gr[i] = clip(gr[i], rest) if rest >= 3 else T()
+    if st.in_git and len(br[git_row]) > room:
+        r = room - (len(br[git_row]) - len(st.branch))
+        if r >= 2:
+            br[git_row] = git_text(st, st.branch[:r - 1] + "…")
+    if len(br[dir_row]) > room:
+        tail = br[dir_row].plain.split("/")[-1]
+        for seg in reversed(br[dir_row].plain.split("/")[1:-1]):
+            if len("…/" + seg + "/" + tail) > room:
+                break
+            tail = seg + "/" + tail
+        t = "…/" + tail
+        br[dir_row] = dir_text(t if len(t) <= room else "…" + tail[-(room - 1):],
+                               st.repo if st.in_git else "", st.repo_k)
+    for i in order:
+        br[i] = clip(br[i], room)
+
+
 def render(st, cols, lines=0):
     shown = shown_rows(lines)
     # CPU is the first row to go, then the limits from the last one up.
@@ -411,99 +457,46 @@ def render(st, cols, lines=0):
     # A right row starts with its label, padded to the longest (Model) and
     # then a space.
     rw = max(len(lab) for lab in rlab) + 2
-    # The folder and the branch shorten only when their row runs out of room,
-    # down to 16 and 12 characters.
-    floor = {dir_row: min(len(br[dir_row]), 16)}
-    if st.in_git:
-        floor[git_row] = len(br[git_row]) - len(st.branch) + min(len(st.branch), 12)
-
-    # The widest bright part that has a detail after it.
-    mw = max([len(br[i]) for i in order if len(gr[i])] or [0])
 
     # --- Width ---
-    # Claude Code passes the terminal's width and keeps a few columns for its own
-    # padding. The right side keeps its natural width; the bars take what is
-    # left, up to four characters per core, and the values column keeps at most 3
-    # spare. On a narrower terminal the bars win over the text: they hold at two
-    # characters per core while the folder, the branch and the details shorten,
-    # and then the details drop. Then the
-    # bars go to one per core, then the third column of values drops, and last
-    # the whole right side.
+    # Every width here comes from the terminal's alone, never from what the rows
+    # show, so the columns stay put from one session to the next. Claude Code
+    # passes the terminal's width and keeps a few columns for its own padding. A
+    # left row is its label (7), the bar, the divider with a space on each side
+    # (3), then the numbers, whose columns keep a fixed width.
     ncpu = st.ncpu
     w_avail = (cols if cols > 0 else 145) - 5
-    # The third column of values goes before the right side does: when the
-    # right side can't fit beside it, the layout is worked out again without it.
-    for with_third in (True, False):
-        left = build_left(st, ncpu, with_third, limits, cpu=cpu)
-        # A left row is its label (7), the bar, then the divider with a space on
-        # each side (3); a right row starts with its label (rw).
-        bmin = max([0] + [len(left[i]) - ncpu - 10 for i in order])
-        cb, cf = 0, 0
-        for i in order:
-            cb = max(cb, floor.get(i, len(br[i])))
-            cf = max(cf, len(br[i]) + len(gr[i]))
-        cb, cf = cb + rw, cf + rw
-        # The left side with the bars at one and two characters per core.
-        l1, l2 = ncpu + 10 + bmin, 2 * ncpu + 10 + bmin
-        pmax, c = 4, 0
-        if l2 + 3 + cf <= w_avail:
-            show, c = "full", cf
-        elif l2 + 3 + max(cb, rw + mw + 16) <= w_avail:
-            # The details get whatever their row has left; a long one ends in …,
-            # and one with no room past its slash drops.
-            show, pmax = "full", 2
-            c = w_avail - l2 - 3
-            for i in order:
-                room = c - rw - len(br[i])
-                if len(gr[i]) > room:
-                    gr[i] = S(SLASH, "/") + slashed(gr[i].plain[1:room - 1] + "…", gr[i].parts[1][1]) if room >= 3 else T()
-        elif l2 + 3 + cb <= w_avail:
-            show, c = "bright", cb
-        elif l1 + 3 + cb <= w_avail:
-            show, pmax, c = "bright", 2, cb
+    left = build_left(st, ncpu, limits, cpu=cpu)
+    nums = max(len(left[i]) for i in order) - ncpu - 10
+    # What the bars and the right side share, past the divider between them.
+    spare = w_avail - 10 - nums - 3
+    rmin, rwant = rw + RIGHT_MIN, rw + RIGHT_WANT
+    if spare >= ncpu + rmin:
+        # The bars get two characters per core first, then the right side up to
+        # RIGHT_WANT, then the bars up to four per core. Anything left goes to
+        # the right side, where a short row leaves it empty at the end of the
+        # line. Below two per core the bars give way first, down to one.
+        if spare >= 2 * ncpu + rmin:
+            bw = max(2 * ncpu, min(4 * ncpu, spare - rwant))
         else:
-            show = "left"
-        if show != "left":
-            break
-    # A branch longer than its row's room ends in ….
-    if show != "left" and st.in_git and len(br[git_row]) > c - rw:
-        room = c - rw - (len(br[git_row]) - len(st.branch))
-        br[git_row] = git_text(st, st.branch[:room - 1] + "…")
-    # A folder longer than the right side's room keeps the whole folders at its
-    # end that fit (…/personal/bluebird), or the last one cut short.
-    if show != "left" and len(br[dir_row]) > c - rw:
-        room, tail = c - rw, br[dir_row].plain.split("/")[-1]
-        for seg in reversed(br[dir_row].plain.split("/")[1:-1]):
-            if len("…/" + seg + "/" + tail) > room:
-                break
-            tail = seg + "/" + tail
-        t = "…/" + tail
-        br[dir_row] = dir_text(t if len(t) <= room else "…" + tail[-(room - 1):],
-                               st.repo if st.in_git else "", st.repo_k)
-    avail = w_avail if show == "left" else w_avail - 3 - c
-    per = pmax
-    while per > 1 and per * ncpu + 10 + bmin > avail:
-        per -= 1
-    # The bars then take every spare column, up to four per core, so no width
-    # leaves a gap at the end of the line.
-    # With only the left side left and still no room, the bars go below one
-    # column per core, down to the 10 that still hold a boxed number.
-    floor = per * ncpu
-    if show == "left" and per == 1:
-        floor = max(10, min(ncpu, avail - 10 - bmin))
-    bw = max(floor, min(avail - 10 - bmin, pmax * ncpu))
-    left = build_left(st, bw, with_third, limits, cpu=cpu)
-    # Last of all, when even the bars at their narrowest leave no room, the
-    # column of Window and Cost goes too.
-    if show == "left" and max(len(left[i]) for i in order) > avail:
-        left = build_left(st, ncpu, False, limits, second=False, cpu=cpu)
-        bmin = max(len(left[i]) - ncpu - 10 for i in order)
-        bw = max(10, min(avail - 10 - bmin, pmax * ncpu))
-        left = build_left(st, bw, False, limits, second=False, cpu=cpu)
-    # The values column pads out to the divider by 3 spare columns at most; any
-    # other leftover goes at the end of the line, where empty space doesn't show.
-    lw = 0 if show == "left" else min(avail, bw + 10 + bmin + 3)
-    lw = max([lw] + [len(left[i]) for i in order])
+            bw = spare - rmin
+        left = build_left(st, bw, limits, cpu=cpu)
+        fit_right(st, br, gr, order, spare - bw - rw, dir_row, git_row)
+        show = "full"
+    else:
+        # With only the left side left, the bars go below one column per core,
+        # down to the 10 that still hold a boxed number.
+        show = "left"
+        bw = max(10, min(4 * ncpu, w_avail - 10 - nums))
+        left = build_left(st, bw, limits, cpu=cpu)
+        # Last of all, when even the bars at their narrowest leave no room, the
+        # column of Window and Cost goes too.
+        if max(len(left[i]) for i in order) > w_avail:
+            left = build_left(st, ncpu, limits, second=False, cpu=cpu)
+            nums = max(len(left[i]) for i in order) - ncpu - 10
+            bw = max(10, min(4 * ncpu, w_avail - 10 - nums))
+            left = build_left(st, bw, limits, second=False, cpu=cpu)
+    lw = max(len(left[i]) for i in order)
 
     out = []
     for i in order:
@@ -517,8 +510,7 @@ def render(st, cols, lines=0):
         # alone can't give, in a column every row already keeps.
         top = rlab[i] == "Model"
         line += DIV + " " + R + (spark(st.lvl, st.now).ansi() if top else DIV + "│" + R) + " " + bold + LAB + rlab[i] + R + bold + DOT + ":" + R + sp(rw - 1 - len(rlab[i])) + br[i].ansi()
-        if show == "full" and len(gr[i]):
-            line += gr[i].ansi()
+        line += gr[i].ansi()
         out.append(line)
     return "\n".join(out)
 

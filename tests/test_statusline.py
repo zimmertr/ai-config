@@ -114,9 +114,20 @@ def test_grids_line_up(name, cols):
         assert paces
 
 
-def test_third_column_drops_before_the_right_side():
-    rs = rows(state(), 85)
-    assert "𝐏" not in rs[1] and " │ Dir:" in rs[2] and "Cost:" in rs[4]
+@pytest.mark.parametrize("cols", SIZES)
+def test_columns_stay_put_whatever_the_rows_show(cols):
+    """The columns move with the terminal's width, never with a long session
+    name, a big cost or a value past its limit."""
+    def marks(st):
+        rs = rows(st, cols)
+        bars = [r.find(" │ ") for r in rs]
+        return (bars, [r.find(lab) for r, lab in ((rs[0], "Compact:"), (rs[0], "Window:"), (rs[4], "Cost:"))],
+                [r.rfind(" │ ") for r in rs[1:]])
+    want = marks(state())
+    for name, st in STATES.items():
+        if name != "8 cores":
+            assert marks(st) == want, name
+    assert marks(state(sname="x" * 60, cost="1529.75", turns=434, dir="~/" + "y" * 80)) == want
 
 
 @pytest.mark.parametrize("name", STATES)
@@ -152,7 +163,7 @@ def test_bars_stack_with_cpu_last_and_the_numbers_stay():
     rs = rows(state(), 200)
     assert [r.split(":")[0] for r in rs] == ["Ctx", "5h", "7d", "Fable", "CPU"]
     # Each limit's reset and pace share its bar's row.
-    assert "Compact:" in rs[0] and "Window:" in rs[0] and "↻" in rs[1] and re.search("└─+ 2d21h", rs[3])
+    assert "Compact:" in rs[0] and "Window:" in rs[0] and "↻" in rs[1] and re.search("└─+ +2d21h", rs[3])
     assert "Cost:" in rs[4] and "Turn:" in rs[4]
     # Without Fable its place stays blank and CPU stays at the bottom.
     rs = rows(state(fable_pct=None), 200)
@@ -171,10 +182,10 @@ def test_short_terminal_keeps_the_rules(name, cols, lines):
 
 def test_trees_end_on_the_last_row_shown():
     rs = rows(state(), 200, 29)
-    assert "├" in rs[2] and re.search("└─+ 2d21h", rs[3])
+    assert "├" in rs[2] and re.search("└─+ +2d21h", rs[3])
     rs = rows(state(), 200, 24)
-    assert re.search("└─+ 2d21h", rs[2]) and "├" not in rs[2]
-    assert re.search("↻─+ 4h46m", rows(state(), 200, 19)[1])
+    assert re.search("└─+ +2d21h", rs[2]) and "├" not in rs[2]
+    assert re.search("↻─+ +4h46m", rows(state(), 200, 19)[1])
 
 
 def test_top_row_and_five_hour_number_are_bold():
