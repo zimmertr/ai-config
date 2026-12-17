@@ -60,6 +60,9 @@
       "Bash(git push*main*)",
       "Bash(git push*HEAD:main*)"
     ],
+    "additionalDirectories": [
+      "/Users/tj/.claude/tmp"
+    ],
     "defaultMode": "auto"
   },
   "model": "opus[1m]",
