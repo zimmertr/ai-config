@@ -1,0 +1,38 @@
+name: Docker Build
+
+# yggdrasil's docker-build module on the generate-image skill's Dockerfile:
+# hadolint, the build, a Trivy scan, and a container-structure-test that
+# imports Pillow and NumPy. run.sh builds that image on the machine that uses
+# it, so without this a base image the pinned packages have no wheels for
+# (#111, Python 3.15) passes every check and breaks on the next run.
+#
+# Not a required check: it runs only on PRs that touch the image, and a
+# path-filtered check never reports on the others. A Python minor waits for
+# TJ, who sees this one's result before merging.
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/docker-build.yml
+      - claude/skills/generate-image/Dockerfile
+      - tests/generate-image-structure-test.yaml
+
+permissions: {}
+
+# A new push makes the run before it moot.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  docker-build:
+    name: Docker Build
+    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@308b9275a13fa1d71aae6f1c090056c1626e9260 # v3.3.0
+    permissions:
+      contents: read
+      pull-requests: write # the module's sticky scan comment
+    with:
+      images: >-
+        [{"image": "generate-image", "context": "claude/skills/generate-image",
+          "structure-test": "tests/generate-image-structure-test.yaml"}]

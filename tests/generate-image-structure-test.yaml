@@ -1,0 +1,7 @@
+# Run by .github/workflows/docker-build.yml. Both packages load compiled code,
+# so importing them shows their wheels fit the image's Python.
+schemaVersion: 2.0.0
+commandTests:
+  - name: Pillow and NumPy import
+    command: python
+    args: ["-I", "-c", "import numpy; from PIL import Image"]
