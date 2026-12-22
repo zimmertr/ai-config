@@ -28,7 +28,7 @@ concurrency:
 jobs:
   docker-build:
     name: Docker Build
-    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@8f2bdb4b7f32902d079886095742654626da716e # v3.3.1
+    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@37bf086ed9bc775fb86304af6367665563941cc9 # v3.3.2
     permissions:
       contents: read
       pull-requests: write # the module's sticky scan comment
