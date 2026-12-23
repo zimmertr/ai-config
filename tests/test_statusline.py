@@ -49,7 +49,7 @@ STATES = {
     "all boxed": state(ac_pct=120, win_pct=95, five_pct=88, seven_pct=100, cpu_pct=99,
                        cost="140.00", turns=400, five_pace=160, seven_pace=190, fable_pace=200, cores=[100] * 14),
     "long names": state(branch="feat/a-very-long-branch-name-that-keeps-going", sname="a-session-name-that-runs-long",
-                        dir="~/.claude/tmp/claude-501/-Users-tj--claude/1feba53f/scratchpad",
+                        dir="~/claude-scratch/claude-501/-Users-tj--claude/1feba53f/scratchpad",
                         kube="arn:aws:eks:us-west-2:cluster/x"),
     "no git": state(in_git=False, dir="/"),
     "no fable": state(fable_pct=None),
@@ -271,7 +271,7 @@ def test_long_names_shorten_only_without_room():
     ("~/git/personal/ai-config/foobar", "ai-config", 1, "ai-config"),
     ("…/ai-config/foobar", "ai-config", 1, "ai-config"),
     ("…i-config", "ai-config", 0, "…i-config"),      # the repo's folder cut short
-    ("~/.claude/tmp/…/scratchpad", "x", 1, None),     # the repo's folder dropped
+    ("~/claude-scratch/…/scratchpad", "x", 1, None),  # the repo's folder dropped
     ("~/git/personal/ai-config", "", -1, None),       # outside a repo
 ])
 def test_dir_text_colors_the_repo(p, repo, k, want):

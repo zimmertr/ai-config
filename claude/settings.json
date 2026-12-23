@@ -3,7 +3,7 @@
   "env": {
     "CLAUDE_CODE_SUBAGENT_MODEL": "opus",
     "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50",
-    "CLAUDE_CODE_TMPDIR": "/Users/tj/.claude/tmp"
+    "CLAUDE_CODE_TMPDIR": "/Users/tj/claude-scratch"
   },
   "attribution": {
     "commit": "",
@@ -62,7 +62,7 @@
     ],
     "defaultMode": "auto",
     "additionalDirectories": [
-      "/Users/tj/.claude/tmp"
+      "/Users/tj/claude-scratch"
     ]
   },
   "model": "opus",
